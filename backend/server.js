@@ -7,9 +7,8 @@ require("dotenv").config();
 const app = express();
  
 app.use(cors({
-    origin: "https://jwt-student-app-1.vercel.app"
+    origin: "https://jwt-student-app-frontend-silk.vercel.app"
 }));
-app.use(express.json());
  
 // Demo user store. In a real application, use a database.
 let users = [];
