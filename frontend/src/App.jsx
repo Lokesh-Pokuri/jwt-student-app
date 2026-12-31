@@ -4,7 +4,7 @@ import axios from "axios";
 import "./App.css";
 
 //const API = "http://localhost:5000/api";
-const API = "https://jwt-student-app-1-0hro.onrender.com/api";
+const API = "https://jwt-student-backend-new.onrender.com/api";
 function App() {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
