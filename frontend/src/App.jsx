@@ -18,6 +18,30 @@ function App() {
     const [course, setCourse] = useState("");
     const [message, setMessage] = useState("");
 
+    const [popup, setPopup] = useState({
+        show: false,
+        message: "",
+        type: "success"
+    });
+
+    // Show popup
+    const showPopup = (message, type = "success") => {
+        setPopup({
+            show: true,
+            message,
+            type
+        });
+    };
+
+    // Close popup
+    const closePopup = () => {
+        setPopup({
+            show: false,
+            message: "",
+            type: "success"
+        });
+    };
+
     // Login
     const handleLogin = async (e) => {
         e.preventDefault();
@@ -34,7 +58,7 @@ function App() {
             setToken(receivedToken);
             setMessage("Login successful!");
 
-            alert("Login successful!");
+            showPopup("Login successful!", "success");
 
             await fetchStudents(receivedToken);
 
@@ -43,7 +67,7 @@ function App() {
                 error.response?.data?.message || "Login failed";
 
             setMessage(errorMessage);
-            alert(errorMessage);
+            showPopup(errorMessage, "error");
         }
     };
 
@@ -67,16 +91,16 @@ function App() {
                 "Unable to fetch students";
 
             setMessage(errorMessage);
-            alert(errorMessage);
+            showPopup(errorMessage, "error");
         }
     };
 
-    // Add student with duplicate popup alert
+    // Add student
     const addStudent = async (e) => {
         e.preventDefault();
 
         try {
-            const response = await axios.post(
+            await axios.post(
                 `${API}/students`,
                 { name, course },
                 {
@@ -90,7 +114,7 @@ function App() {
             setCourse("");
             setMessage("Student added successfully!");
 
-            alert("Student added successfully!");
+            showPopup("Student added successfully!", "success");
 
             await fetchStudents();
 
@@ -100,12 +124,18 @@ function App() {
                 "Unable to add student";
 
             setMessage(errorMessage);
-            alert(errorMessage);
+            showPopup(errorMessage, "error");
         }
     };
 
     // Delete student
     const deleteStudent = async (id) => {
+        const confirmDelete = window.confirm(
+            "Are you sure you want to delete this student?"
+        );
+
+        if (!confirmDelete) return;
+
         try {
             await axios.delete(
                 `${API}/students/${id}`,
@@ -119,7 +149,7 @@ function App() {
             await fetchStudents();
 
             setMessage("Student deleted successfully!");
-            alert("Student deleted successfully!");
+            showPopup("Student deleted successfully!", "success");
 
         } catch (error) {
             const errorMessage =
@@ -127,7 +157,7 @@ function App() {
                 "Delete failed";
 
             setMessage(errorMessage);
-            alert(errorMessage);
+            showPopup(errorMessage, "error");
         }
     };
 
@@ -139,7 +169,7 @@ function App() {
         setStudents([]);
 
         setMessage("Logged out successfully");
-        alert("Logged out successfully!");
+        showPopup("Logged out successfully!", "success");
     };
 
     return (
@@ -268,6 +298,36 @@ function App() {
 
                 </div>
 
+            )}
+
+            {/* Center Popup */}
+            {popup.show && (
+                <div className="popup-overlay">
+
+                    <div className={`popup-box ${popup.type}`}>
+
+                        <div className="popup-icon">
+                            {popup.type === "error" ? "!" : "✓"}
+                        </div>
+
+                        <h2>
+                            {popup.type === "error"
+                                ? "Duplicate Entry!"
+                                : "Success!"}
+                        </h2>
+
+                        <p>{popup.message}</p>
+
+                        <button
+                            className="popup-button"
+                            onClick={closePopup}
+                        >
+                            OK
+                        </button>
+
+                    </div>
+
+                </div>
             )}
 
         </div>
