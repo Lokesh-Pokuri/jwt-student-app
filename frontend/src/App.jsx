@@ -8,7 +8,6 @@ const API = "https://jwt-student-backend-new.onrender.com/api";
 function App() {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
-
     const [token, setToken] = useState(
         localStorage.getItem("token") || ""
     );
@@ -20,25 +19,30 @@ function App() {
 
     const [popup, setPopup] = useState({
         show: false,
+        title: "",
         message: "",
-        type: "success"
+        type: "success",
+        action: null
     });
 
-    // Show popup
-    const showPopup = (message, type = "success") => {
+    // Custom popup
+    const showPopup = (title, message, type = "success", action = null) => {
         setPopup({
             show: true,
+            title,
             message,
-            type
+            type,
+            action
         });
     };
 
-    // Close popup
     const closePopup = () => {
         setPopup({
             show: false,
+            title: "",
             message: "",
-            type: "success"
+            type: "success",
+            action: null
         });
     };
 
@@ -58,7 +62,11 @@ function App() {
             setToken(receivedToken);
             setMessage("Login successful!");
 
-            showPopup("Login successful!", "success");
+            showPopup(
+                "Login Successful",
+                "Welcome to Secure Student Management!",
+                "success"
+            );
 
             await fetchStudents(receivedToken);
 
@@ -67,7 +75,8 @@ function App() {
                 error.response?.data?.message || "Login failed";
 
             setMessage(errorMessage);
-            showPopup(errorMessage, "error");
+
+            showPopup("Login Failed", errorMessage, "error");
         }
     };
 
@@ -91,7 +100,8 @@ function App() {
                 "Unable to fetch students";
 
             setMessage(errorMessage);
-            showPopup(errorMessage, "error");
+
+            showPopup("Error", errorMessage, "error");
         }
     };
 
@@ -112,9 +122,14 @@ function App() {
 
             setName("");
             setCourse("");
+
             setMessage("Student added successfully!");
 
-            showPopup("Student added successfully!", "success");
+            showPopup(
+                "Success!",
+                "Student added successfully!",
+                "success"
+            );
 
             await fetchStudents();
 
@@ -124,41 +139,53 @@ function App() {
                 "Unable to add student";
 
             setMessage(errorMessage);
-            showPopup(errorMessage, "error");
+
+            showPopup(
+                "Duplicate Entry!",
+                errorMessage,
+                "error"
+            );
         }
     };
 
-    // Delete student
-    const deleteStudent = async (id) => {
-        const confirmDelete = window.confirm(
-            "Are you sure you want to delete this student?"
-        );
+    // Delete student - custom confirmation popup
+    const deleteStudent = (id) => {
+        showPopup(
+            "Confirm Delete",
+            "Are you sure you want to delete this student?",
+            "warning",
+            async () => {
+                try {
+                    await axios.delete(
+                        `${API}/students/${id}`,
+                        {
+                            headers: {
+                                Authorization: `Bearer ${token}`
+                            }
+                        }
+                    );
 
-        if (!confirmDelete) return;
+                    closePopup();
 
-        try {
-            await axios.delete(
-                `${API}/students/${id}`,
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
+                    await fetchStudents();
+
+                    setMessage("Student deleted successfully!");
+
+                    showPopup(
+                        "Success!",
+                        "Student deleted successfully!",
+                        "success"
+                    );
+
+                } catch (error) {
+                    const errorMessage =
+                        error.response?.data?.message ||
+                        "Delete failed";
+
+                    showPopup("Error", errorMessage, "error");
                 }
-            );
-
-            await fetchStudents();
-
-            setMessage("Student deleted successfully!");
-            showPopup("Student deleted successfully!", "success");
-
-        } catch (error) {
-            const errorMessage =
-                error.response?.data?.message ||
-                "Delete failed";
-
-            setMessage(errorMessage);
-            showPopup(errorMessage, "error");
-        }
+            }
+        );
     };
 
     // Logout
@@ -168,8 +195,13 @@ function App() {
         setToken("");
         setStudents([]);
 
-        setMessage("Logged out successfully");
-        showPopup("Logged out successfully!", "success");
+        setMessage("Logged out successfully!");
+
+        showPopup(
+            "Logged Out",
+            "You have successfully logged out.",
+            "success"
+        );
     };
 
     return (
@@ -189,9 +221,7 @@ function App() {
                         type="text"
                         placeholder="Username"
                         value={username}
-                        onChange={(e) =>
-                            setUsername(e.target.value)
-                        }
+                        onChange={(e) => setUsername(e.target.value)}
                         required
                     />
 
@@ -199,15 +229,11 @@ function App() {
                         type="password"
                         placeholder="Password"
                         value={password}
-                        onChange={(e) =>
-                            setPassword(e.target.value)
-                        }
+                        onChange={(e) => setPassword(e.target.value)}
                         required
                     />
 
-                    <button type="submit">
-                        Login
-                    </button>
+                    <button type="submit">Login</button>
 
                 </form>
 
@@ -219,9 +245,7 @@ function App() {
 
                     <p>JWT Authentication Successful!</p>
 
-                    <button onClick={logout}>
-                        Logout
-                    </button>
+                    <button onClick={logout}>Logout</button>
 
                     <button onClick={() => fetchStudents()}>
                         Get Students
@@ -234,31 +258,24 @@ function App() {
                         <input
                             placeholder="Student Name"
                             value={name}
-                            onChange={(e) =>
-                                setName(e.target.value)
-                            }
+                            onChange={(e) => setName(e.target.value)}
                             required
                         />
 
                         <input
                             placeholder="Course"
                             value={course}
-                            onChange={(e) =>
-                                setCourse(e.target.value)
-                            }
+                            onChange={(e) => setCourse(e.target.value)}
                             required
                         />
 
-                        <button type="submit">
-                            Add Student
-                        </button>
+                        <button type="submit">Add Student</button>
 
                     </form>
 
                     <h3>Student List</h3>
 
                     <table>
-
                         <thead>
                             <tr>
                                 <th>ID</th>
@@ -269,64 +286,67 @@ function App() {
                         </thead>
 
                         <tbody>
-
                             {students.map((student) => (
-
                                 <tr key={student.id}>
-
                                     <td>{student.id}</td>
                                     <td>{student.name}</td>
                                     <td>{student.course}</td>
-
                                     <td>
                                         <button
-                                            onClick={() =>
-                                                deleteStudent(student.id)
-                                            }
+                                            onClick={() => deleteStudent(student.id)}
                                         >
                                             Delete
                                         </button>
                                     </td>
-
                                 </tr>
-
                             ))}
-
                         </tbody>
-
                     </table>
 
                 </div>
 
             )}
 
-            {/* Center Popup */}
+            {/* CUSTOM CENTER POPUP */}
             {popup.show && (
-                <div className="popup-overlay">
+                <div className="modal-overlay">
+                    <div className={`modal-box ${popup.type}`}>
 
-                    <div className={`popup-box ${popup.type}`}>
-
-                        <div className="popup-icon">
-                            {popup.type === "error" ? "!" : "✓"}
+                        <div className="modal-icon">
+                            {popup.type === "error" ? "!" :
+                             popup.type === "warning" ? "?" : "✓"}
                         </div>
 
-                        <h2>
-                            {popup.type === "error"
-                                ? "Duplicate Entry!"
-                                : "Success!"}
-                        </h2>
+                        <h2>{popup.title}</h2>
 
                         <p>{popup.message}</p>
 
-                        <button
-                            className="popup-button"
-                            onClick={closePopup}
-                        >
-                            OK
-                        </button>
+                        {popup.action ? (
+                            <div className="modal-actions">
+                                <button
+                                    className="cancel-button"
+                                    onClick={closePopup}
+                                >
+                                    Cancel
+                                </button>
+
+                                <button
+                                    className="confirm-button"
+                                    onClick={popup.action}
+                                >
+                                    Yes, Delete
+                                </button>
+                            </div>
+                        ) : (
+                            <button
+                                className="modal-button"
+                                onClick={closePopup}
+                            >
+                                OK
+                            </button>
+                        )}
 
                     </div>
-
                 </div>
             )}
 
